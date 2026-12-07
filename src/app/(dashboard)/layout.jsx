@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import LogoutButton from "@/components/shared/logout-button";
 import { Brand, NavLinks } from "@/components/layout/nav-links";
+import { NativeBackHandler } from "@/components/layout/native-back-handler";
 import { BottomNav } from "@/components/layout/bottom-nav";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { UserMenu } from "@/components/layout/user-menu";
@@ -46,6 +47,7 @@ export default function DashboardLayout({ children }) {
 
       {/* Phone / tablet navigation (hidden from lg up, where the sidebar shows) */}
       <BottomNav />
+      <NativeBackHandler />
     </div>
   );
 }
