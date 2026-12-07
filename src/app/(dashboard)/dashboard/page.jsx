@@ -44,7 +44,8 @@ const lastSixMonths = (rows) => {
 const RECENT_LIMIT = 10; // rows fetched for "Recent transactions" (the panel scrolls)
 const ALERT_LIMIT = 3;
 const PANEL = "h-[26rem]"; // every dashboard panel is the same height; long content scrolls inside
-const SCROLL = "-mr-2 overflow-y-auto overscroll-contain pr-2 [scrollbar-width:thin]";
+// No overscroll-contain: when the list hits its top/bottom, the swipe carries on and scrolls the page.
+const SCROLL = "-mr-2 overflow-y-auto pr-2 [scrollbar-width:thin] [-webkit-overflow-scrolling:touch]";
 
 export default async function DashboardPage() {
   await connection(); // the current month depends on today's date
