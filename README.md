@@ -1,36 +1,115 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# SpendWise: Personal Expense Tracker
 
-## Getting Started
+A full personal finance tracker built with **Next.js 16** (App Router, Cache Components), **Supabase** (Auth + Postgres with row level security), Tailwind CSS v4 and Recharts.
 
-First, run the development server:
+## Features
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+| Module | What it does |
+|---|---|
+| **Auth** | Register, login, logout, email verification, forgot/reset password. Session refresh and route protection in `src/proxy.js` |
+| **Dashboard** | Total balance, monthly income/expenses/net savings, 6-month income vs expense chart, category donut, budget alerts, recent transactions |
+| **Transactions** | Add/edit/delete income, expenses and transfers between accounts. Search, filters (type, category, account, date range), sorting, pagination, bulk delete, CSV export |
+| **Accounts** | Cash, bank, card and wallet accounts with opening balance and live balance. Archive or delete |
+| **Categories** | Income and expense categories with icon and color. Defaults are created on sign-up. Deleting one moves its transactions to another category |
+| **Budgets** | Monthly limit per expense category with progress (green, then amber at 80%, red when over), month switcher, copy last month |
+| **Recurring** | Daily/weekly/monthly/yearly templates, recorded automatically when due. Pause, resume, end date |
+| **Goals** | Savings goals with target, deadline, add/withdraw, and the monthly saving needed |
+| **Reports** | Date ranges (presets or custom), income vs expense, daily spending, category breakdowns, largest expenses, CSV export |
+| **Settings** | Name, currency (INR, USD, EUR, …), theme (light/dark/system), change password, reset data |
+
+## Setup
+
+1. **Install**
+
+   ```bash
+   npm install
+   ```
+
+2. **Environment**: create `.env.local`:
+
+   ```env
+   NEXT_PUBLIC_SUPABASE_URL=https://<project>.supabase.co
+   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<publishable/anon key>
+   ```
+
+3. **Database**: in the Supabase dashboard, open **SQL Editor**, paste the whole of
+   [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql) and run it. It creates:
+   - tables `profiles`, `accounts`, `categories`, `transactions`, `budgets`, `recurring_transactions`, `goals`, all with RLS so each user only sees their own rows
+   - view `account_balances`
+   - trigger `on_auth_user_created`, which gives every new user a profile, a Cash account and default categories
+   - functions `process_recurring()`, `period_totals()` and `category_totals()`
+
+   Users who signed up before the migration ran are set up automatically: each gets a profile, a Cash account and the default categories.
+
+   > If the project already has tables from an older schema, the migration fails on its first statement with "relation already exists". In that case run [`supabase/reset.sql`](supabase/reset.sql) first. **It deletes all data in those tables.** Then run the migration.
+
+4. **Auth URLs**: under **Authentication → URL Configuration**, set the Site URL (e.g. `http://localhost:3000`) and add these redirect URLs:
+   - `http://localhost:3000/auth/callback`
+   - `http://localhost:3000/auth/confirm`
+
+5. **Run**
+
+   ```bash
+   npm run dev
+   ```
+
+## Android & iOS apps (Capacitor)
+
+The native apps in `android/` and `ios/` are Capacitor shells around this same Next.js app. Because the app renders on
+the server (Server Components and Server Actions), the shells **load the running site** from `server.url` in
+[`capacitor.config.ts`](capacitor.config.ts) instead of bundling static files. Logins, data and features are identical to
+the website. If the site can't be reached, the app shows `capacitor/www/offline.html`.
+
+### Try it on an Android phone (development)
+
+1. Your PC's local IP is set in two places: `capacitor.config.ts` (default `http://192.168.1.37:3000`) and
+   `allowedDevOrigins` in `next.config.mjs`. Update both if it changes (`ipconfig` → IPv4 Address).
+2. Start the dev server so the phone can reach it: `npm run dev:mobile`. Allow Node.js through Windows Firewall on
+   private networks if asked.
+3. Plug in the phone with USB debugging on, then `npm run cap:run:android`. Or `npm run cap:android` to open Android
+   Studio and press Run. The phone must be on the same Wi-Fi as the PC.
+
+### Release builds
+
+1. Deploy the web app to an HTTPS host (for example Vercel), and add its URL to Supabase → Authentication → URL
+   Configuration.
+2. Point the apps at it and copy the config into the native projects:
+
+   ```bash
+   CAP_SERVER_URL=https://your-domain.example npx cap sync      # PowerShell: $env:CAP_SERVER_URL="https://…"; npx cap sync
+   ```
+
+3. **Android**: `npm run cap:android` → Android Studio → Build → Generate Signed App Bundle → upload the `.aab` to Google Play.
+4. **iOS**: needs a Mac with Xcode and an Apple Developer account. Copy the project to the Mac, `npm install`,
+   `npx cap sync ios`, `npx cap open ios`, then Product → Archive.
+
+Change `appId` (`com.spendwise.app`) in `capacitor.config.ts` to an ID you own before the first store upload. Generated
+native projects can be refreshed with `npx cap sync` at any time.
+
+## Project structure
+
+```
+src/
+  proxy.js                     session refresh + route protection
+  app/
+    (auth)/                    login, register, forgot/reset password
+    auth/callback, auth/confirm  email link handlers
+    (dashboard)/               app shell + one folder per module (page.jsx + actions.js)
+  components/
+    layout/                    sidebar nav, mobile drawer, user menu, theme toggle
+    shared/                    form controls, dialogs, page primitives
+    charts/                    Recharts components
+    <module>/                  module-specific client components
+  lib/
+    data.js                    server-side queries
+    validations.js             zod schemas (shared by client and server)
+    format.js                  currency/date helpers
+    supabase/                  browser, server and proxy clients
+supabase/migrations/0001_init.sql
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Scripts
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- `npm run dev`: development server
+- `npm run build`: production build
+- `npm run lint`: ESLint
