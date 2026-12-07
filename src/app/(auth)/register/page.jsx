@@ -1,7 +1,7 @@
 "use client"
 
 import { createClient } from '@/lib/supabase/client'
-import { Wallet } from 'lucide-react'
+import { LogoLockup } from "@/components/shared/logo";
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import React, { useState } from 'react'
@@ -62,13 +62,7 @@ const RegisterPage = () => {
         <div className='w-full max-w-md rounded-2xl border border-border bg-card p-8 text-card-foreground shadow-sm'>
             {/* Logo */}
             <div className='mb-8 flex items-center gap-3'>
-                <div className='rounded-xl bg-primary p-3 text-primary-foreground'>
-                    <Wallet size={24}/>
-                </div>
-
-                <span className='text-lg font-bold tracking-tight'>
-                    SpendWise
-                </span>
+                <LogoLockup size={48} />
             </div>
 
             {/* Heading */}
@@ -84,19 +78,19 @@ const RegisterPage = () => {
                     <label className='mb-2 block text-sm font-medium'>
                         Full name
                     </label>
-                    <input required value={name} onChange={(e)=>setName(e.target.value)} className='w-full rounded-lg border border-input bg-background px-4 py-3 text-sm outline-none transition focus-visible:ring-2 focus-visible:ring-ring' placeholder='Your name'/>
+                    <input required value={name} onChange={(e)=>setName(e.target.value)} className='w-full rounded-lg border border-input bg-background px-4 py-3 text-sm max-lg:text-base outline-none transition focus-visible:ring-2 focus-visible:ring-ring' placeholder='Your name'/>
                 </div>
                 <div>
                     <label className='mb-2 block text-sm font-medium'>
                         Email
                     </label>
-                    <input required type='email' value={email} onChange={(e)=>setEmail(e.target.value)} className='w-full rounded-lg border border-input bg-background px-4 py-3 text-sm outline-none transition focus-visible:ring-2 focus-visible:ring-ring' placeholder='yourname@example.com' />
+                    <input required type='email' value={email} onChange={(e)=>setEmail(e.target.value)} className='w-full rounded-lg border border-input bg-background px-4 py-3 text-sm max-lg:text-base outline-none transition focus-visible:ring-2 focus-visible:ring-ring' placeholder='yourname@example.com' />
                 </div>
                 <div>
                     <label className='mb-2 block text-sm font-medium'>
                         Password
                     </label>
-                    <input required type="password" minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} className='w-full rounded-lg border border-input bg-background px-4 py-3 text-sm outline-none transition focus-visible:ring-2 focus-visible:ring-ring' placeholder='At least 8 characters' />
+                    <input required type="password" minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} className='w-full rounded-lg border border-input bg-background px-4 py-3 text-sm max-lg:text-base outline-none transition focus-visible:ring-2 focus-visible:ring-ring' placeholder='At least 8 characters' />
                 </div>
 
                 {/* Error */}

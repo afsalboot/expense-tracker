@@ -60,28 +60,42 @@ the server (Server Components and Server Actions), the shells **load the running
 [`capacitor.config.ts`](capacitor.config.ts) instead of bundling static files. Logins, data and features are identical to
 the website. If the site can't be reached, the app shows `capacitor/www/offline.html`.
 
-### Try it on an Android phone (development)
+The apps load the live site, **https://spendwise-112.vercel.app**, by default.
 
-1. Your PC's local IP is set in two places: `capacitor.config.ts` (default `http://192.168.1.37:3000`) and
-   `allowedDevOrigins` in `next.config.mjs`. Update both if it changes (`ipconfig` → IPv4 Address).
-2. Start the dev server so the phone can reach it: `npm run dev:mobile`. Allow Node.js through Windows Firewall on
-   private networks if asked.
-3. Plug in the phone with USB debugging on, then `npm run cap:run:android`. Or `npm run cap:android` to open Android
-   Studio and press Run. The phone must be on the same Wi-Fi as the PC.
+### Install on an Android phone
+
+`npm run cap:run:android` with the phone plugged in (USB debugging on), or open the project with
+`npm run cap:android` and press Run in Android Studio. A debug APK is built at
+`android/app/build/outputs/apk/debug/app-debug.apk`; copy it to the phone to install it directly.
+
+### Develop against your PC instead
+
+1. Put your PC's local IP (`ipconfig` → IPv4 Address) in `allowedDevOrigins` in `next.config.mjs`.
+2. `npm run dev:mobile`, then point the apps at it and run:
+
+   ```bash
+   CAP_SERVER_URL=http://192.168.1.37:3000 npx cap sync   # PowerShell: $env:CAP_SERVER_URL="http://192.168.1.37:3000"; npx cap sync
+   ```
+
+3. Run `npx cap sync` without the variable to switch back to the live site.
 
 ### Release builds
 
-1. Deploy the web app to an HTTPS host (for example Vercel), and add its URL to Supabase → Authentication → URL
-   Configuration.
-2. Point the apps at it and copy the config into the native projects:
-
-   ```bash
-   CAP_SERVER_URL=https://your-domain.example npx cap sync      # PowerShell: $env:CAP_SERVER_URL="https://…"; npx cap sync
-   ```
-
-3. **Android**: `npm run cap:android` → Android Studio → Build → Generate Signed App Bundle → upload the `.aab` to Google Play.
-4. **iOS**: needs a Mac with Xcode and an Apple Developer account. Copy the project to the Mac, `npm install`,
+1. **Android**: `npm run cap:android` → Android Studio → Build → Generate Signed App Bundle → upload the `.aab` to Google Play.
+2. **iOS**: needs a Mac with Xcode and an Apple Developer account. Copy the project to the Mac, `npm install`,
    `npx cap sync ios`, `npx cap open ios`, then Product → Archive.
+
+### App icon & splash
+
+Source images live in `assets/` (`icon-only.png`, `icon-foreground.png`, `icon-background.png`, `splash.png`,
+`splash-dark.png`). After changing them, regenerate the native icons and splash screens:
+
+```bash
+npx capacitor-assets generate --android --ios --iconBackgroundColor "#059669" --splashBackgroundColor "#ffffff" --splashBackgroundColorDark "#0a0a0a"
+```
+
+The website uses `src/app/icon.svg`, `favicon.ico`, `apple-icon.png`, `src/app/manifest.js` (icons in `public/icons/`)
+and the `<Logo />` component in `src/components/shared/logo.jsx`.
 
 Change `appId` (`com.spendwise.app`) in `capacitor.config.ts` to an ID you own before the first store upload. Generated
 native projects can be refreshed with `npx cap sync` at any time.

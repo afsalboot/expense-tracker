@@ -97,7 +97,7 @@ export default async function ReportsPage({ searchParams }) {
     <div className="space-y-6">
       <PageHeader title="Reports" description={`${format(from, "dd MMM yyyy")} – ${format(to, "dd MMM yyyy")}`}>
         <RangePicker range={range} from={fromISO} to={toISO} />
-        <a href={exportHref} className="inline-flex items-center gap-2 rounded-lg border border-border px-4 py-2.5 text-sm font-medium hover:bg-muted">
+        <a href={exportHref} className="inline-flex items-center gap-2 rounded-lg border border-border px-4 py-2.5 text-sm font-medium hover:bg-muted max-lg:min-h-11">
           <Download size={16} /> Export
         </a>
       </PageHeader>

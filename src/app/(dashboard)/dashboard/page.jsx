@@ -4,8 +4,8 @@ import { format, subMonths } from "date-fns";
 import { ArrowDownLeft, ArrowUpRight, PiggyBank, TriangleAlert, Wallet } from "lucide-react";
 import { CategoryDonut, IncomeExpenseChart } from "@/components/charts/charts";
 import { CategoryIcon } from "@/components/shared/category-icon";
-import { EmptyState, Panel, ProgressBar, budgetColor } from "@/components/shared/page";
-import { AddTransactionButton } from "@/components/transactions/transaction-form-dialog";
+import { EmptyState, Panel, PanelFooterLink, ProgressBar, budgetColor } from "@/components/shared/page";
+import { QuickAdd } from "@/components/dashboard/quick-add";
 import { TransactionRow } from "@/components/transactions/transaction-row";
 import { foldCategories } from "@/lib/chart-utils";
 import {
@@ -18,7 +18,7 @@ export const metadata = { title: "Dashboard" };
 
 function StatCard({ label, value, hint, icon: Icon, tone }) {
   return (
-    <div className="rounded-2xl border border-border bg-card p-5">
+    <div className="flex h-full min-w-0 flex-col rounded-2xl border border-border bg-card p-5">
       <div className="flex items-center justify-between">
         <p className="text-sm font-medium text-muted-foreground">{label}</p>
         <span className={`rounded-lg p-2 ${tone}`}>
@@ -26,7 +26,7 @@ function StatCard({ label, value, hint, icon: Icon, tone }) {
         </span>
       </div>
       <p className="mt-3 truncate text-2xl font-bold tabular-nums">{value}</p>
-      {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
+      <p className="mt-1 min-h-4 truncate text-xs text-muted-foreground">{hint}</p>
     </div>
   );
 }
@@ -41,6 +41,11 @@ const lastSixMonths = (rows) => {
   });
 };
 
+const RECENT_LIMIT = 10; // rows fetched for "Recent transactions" (the panel scrolls)
+const ALERT_LIMIT = 3;
+const PANEL = "h-[26rem]"; // every dashboard panel is the same height; long content scrolls inside
+const SCROLL = "-mr-2 overflow-y-auto overscroll-contain pr-2 [scrollbar-width:thin]";
+
 export default async function DashboardPage() {
   await connection(); // the current month depends on today's date
   const month = monthRange();
@@ -53,7 +58,7 @@ export default async function DashboardPage() {
     getPeriodTotals(trendStart, month.end, "month"),
     getCategoryTotals(month.start, month.end, "expense"),
     getBudgetsWithSpend(month),
-    getRecentTransactions(6),
+    getRecentTransactions(RECENT_LIMIT),
   ]);
 
   const { currency } = profile;
@@ -63,16 +68,25 @@ export default async function DashboardPage() {
   const net = thisMonth.income - thisMonth.expense;
   const savingsRate = thisMonth.income > 0 ? Math.round((net / thisMonth.income) * 100) : null;
   const alerts = budgets.filter((b) => b.ratio >= 0.8);
+  const budgetedIds = new Set(budgets.map((b) => b.category_id));
+  const sinceLabel = `Since ${format(month.date, "d MMM")}`;
+  const spentShare = thisMonth.income > 0 ? Math.round((thisMonth.expense / thisMonth.income) * 100) : null;
   const firstName = profile.full_name?.split(" ")[0];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 lg:space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">{firstName ? `Hi, ${firstName}` : "Dashboard"}</h1>
           <p className="mt-1 text-sm text-muted-foreground">Here&apos;s your money for {month.label}.</p>
         </div>
-        <AddTransactionButton accounts={accounts} categories={categories} currency={currency} />
+        <QuickAdd
+          accounts={accounts}
+          categories={categories}
+          budgetCategories={categories.filter((c) => c.type === "expense" && !budgetedIds.has(c.id))}
+          month={month.start}
+          currency={currency}
+        />
       </div>
 
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -81,17 +95,19 @@ export default async function DashboardPage() {
           value={formatCurrency(balance, currency)}
           hint={`Across ${accounts.length} account${accounts.length === 1 ? "" : "s"}`}
           icon={Wallet}
-          tone="bg-primary/10 text-foreground"
+          tone="bg-primary/10 text-primary"
         />
         <StatCard
           label="Income this month"
           value={formatCurrency(thisMonth.income, currency)}
+          hint={sinceLabel}
           icon={ArrowDownLeft}
           tone="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
         />
         <StatCard
           label="Expenses this month"
           value={formatCurrency(thisMonth.expense, currency)}
+          hint={spentShare === null ? sinceLabel : `${spentShare}% of income spent`}
           icon={ArrowUpRight}
           tone="bg-red-500/10 text-red-600 dark:text-red-400"
         />
@@ -110,7 +126,7 @@ export default async function DashboardPage() {
             <TriangleAlert size={16} /> Budget alerts
           </div>
           <ul className="mt-2 space-y-1 text-sm">
-            {alerts.map((b) => (
+            {alerts.slice(0, ALERT_LIMIT).map((b) => (
               <li key={b.id}>
                 <span className="font-medium">{b.category?.name}</span>:{" "}
                 {b.ratio >= 1
@@ -119,18 +135,24 @@ export default async function DashboardPage() {
               </li>
             ))}
           </ul>
+          {alerts.length > ALERT_LIMIT && (
+            <Link href="/budgets" className="mt-2 inline-block text-xs font-medium text-amber-700 underline-offset-4 hover:underline dark:text-amber-400">
+              +{alerts.length - ALERT_LIMIT} more · view budgets →
+            </Link>
+          )}
         </section>
       )}
 
-      <div className="grid gap-6 xl:grid-cols-5">
-        <Panel title="Income vs expenses" description="Last 6 months" className="xl:col-span-3">
+      <div className="grid gap-4 lg:gap-6 xl:grid-cols-5">
+        <Panel title="Income vs expenses" description="Last 6 months" className={`${PANEL} xl:col-span-3`}>
           <IncomeExpenseChart data={trend} currency={currency} />
         </Panel>
 
         <Panel
           title="Spending by category"
           description={month.label}
-          className="xl:col-span-2"
+          className={`${PANEL} xl:col-span-2`}
+          bodyClassName={SCROLL}
           action={
             <Link href="/reports" className="text-xs font-medium text-muted-foreground hover:text-foreground">
               Reports →
@@ -140,23 +162,21 @@ export default async function DashboardPage() {
           {categoryTotals.length ? (
             <CategoryDonut data={foldCategories(categoryTotals)} currency={currency} height={180} />
           ) : (
-            <p className="py-10 text-center text-sm text-muted-foreground">No expenses this month yet.</p>
+            <p className="flex h-full items-center justify-center text-sm text-muted-foreground">No expenses this month yet.</p>
           )}
         </Panel>
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-5">
+      <div className="grid gap-4 lg:gap-6 xl:grid-cols-5">
         <Panel
           title="Recent transactions"
-          className="xl:col-span-3"
-          action={
-            <Link href="/transactions" className="text-xs font-medium text-muted-foreground hover:text-foreground">
-              View all →
-            </Link>
-          }
+          description={recent.length ? `Latest ${recent.length}` : undefined}
+          className={`${PANEL} xl:col-span-3`}
+          bodyClassName={SCROLL}
+          footer={recent.length ? <PanelFooterLink href="/transactions">View all transactions</PanelFooterLink> : null}
         >
           {recent.length ? (
-            <ul className="-my-3 divide-y divide-border">
+            <ul className="-mt-3 divide-y divide-border">
               {recent.map((tx) => (
                 <TransactionRow key={tx.id} tx={tx} currency={currency} />
               ))}
@@ -166,29 +186,26 @@ export default async function DashboardPage() {
               icon={Wallet}
               title="No transactions yet"
               description="Add your first income or expense to see insights here."
-              className="border-0 py-8"
+              className="h-full border-0 py-8"
             />
           )}
         </Panel>
 
         <Panel
           title="Budgets"
-          description={month.label}
-          className="xl:col-span-2"
-          action={
-            <Link href="/budgets" className="text-xs font-medium text-muted-foreground hover:text-foreground">
-              Manage →
-            </Link>
-          }
+          description={budgets.length ? `${month.label} · ${budgets.length} budget${budgets.length === 1 ? "" : "s"}` : month.label}
+          className={`${PANEL} xl:col-span-2`}
+          bodyClassName={SCROLL}
+          footer={<PanelFooterLink href="/budgets">{budgets.length ? "Manage budgets" : "Set a budget"}</PanelFooterLink>}
         >
           {budgets.length ? (
-            <ul className="space-y-4">
-              {budgets.slice(0, 5).map((b) => (
+            <ul className="space-y-4 pb-1">
+              {[...budgets].sort((a, b) => b.ratio - a.ratio).map((b) => (
                 <li key={b.id} className="space-y-1.5">
-                  <div className="flex items-center gap-2 text-sm">
+                  <div className="flex min-w-0 items-center gap-2 text-sm">
                     <CategoryIcon icon={b.category?.icon} color={b.category?.color} size="sm" />
                     <span className="flex-1 truncate font-medium">{b.category?.name}</span>
-                    <span className="text-xs text-muted-foreground tabular-nums">
+                    <span className="shrink-0 text-xs whitespace-nowrap text-muted-foreground tabular-nums">
                       {formatCurrency(b.spent, currency)} / {formatCurrency(b.amount, currency)}
                     </span>
                   </div>
@@ -197,12 +214,7 @@ export default async function DashboardPage() {
               ))}
             </ul>
           ) : (
-            <p className="py-8 text-center text-sm text-muted-foreground">
-              No budgets for this month.{" "}
-              <Link href="/budgets" className="font-medium text-foreground underline underline-offset-4">
-                Set one
-              </Link>
-            </p>
+            <p className="flex h-full items-center justify-center text-center text-sm text-muted-foreground">No budgets for this month yet.</p>
           )}
         </Panel>
       </div>

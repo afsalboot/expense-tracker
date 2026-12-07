@@ -1,31 +1,51 @@
+import Link from "next/link";
 import { cn } from "cn";
 
-export function PageHeader({ title, description, children }) {
+export function PageHeader({ title, description, children, actionsClassName }) {
   return (
     <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
       <div>
         <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
         {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
       </div>
-      {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
+      {children && (
+        <div className={cn("flex flex-wrap items-center gap-2 max-sm:w-full max-sm:*:flex-1 max-sm:*:justify-center", actionsClassName)}>{children}</div>
+      )}
     </div>
   );
 }
 
-export function Panel({ title, description, action, className, children }) {
+/**
+ * Card section. Give it a fixed height via className (e.g. "h-[26rem]") and the body
+ * scrolls inside it; `footer` stays pinned to the bottom.
+ */
+export function Panel({ title, description, action, footer, className, bodyClassName, children }) {
   return (
-    <section className={cn("rounded-2xl border border-border bg-card p-5 text-card-foreground", className)}>
+    <section className={cn("flex min-w-0 flex-col rounded-2xl border border-border bg-card p-5 text-card-foreground", className)}>
       {(title || action) && (
-        <div className="mb-4 flex items-start justify-between gap-3">
-          <div>
-            {title && <h2 className="font-semibold">{title}</h2>}
+        <div className="mb-4 flex shrink-0 items-start justify-between gap-3">
+          <div className="min-w-0">
+            {title && <h2 className="truncate font-semibold">{title}</h2>}
             {description && <p className="mt-0.5 text-xs text-muted-foreground">{description}</p>}
           </div>
           {action}
         </div>
       )}
-      {children}
+      <div className={cn("min-h-0 flex-1", bodyClassName)}>{children}</div>
+      {footer && <div className="-mx-5 -mb-5 mt-3 shrink-0 border-t border-border">{footer}</div>}
     </section>
+  );
+}
+
+/** Full-width "View all →" link for a Panel footer. */
+export function PanelFooterLink({ href, children }) {
+  return (
+    <Link
+      href={href}
+      className="flex min-h-11 items-center justify-center gap-1 rounded-b-2xl text-xs font-medium text-muted-foreground transition hover:bg-muted/60 hover:text-foreground"
+    >
+      {children} →
+    </Link>
   );
 }
 

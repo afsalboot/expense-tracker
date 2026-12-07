@@ -2,12 +2,16 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Archive, ArchiveRestore, Banknote, CreditCard, Landmark, Pencil, Plus, Smartphone, Trash2, Wallet } from "lucide-react";
+import {
+  Archive, ArchiveRestore, Banknote, CreditCard, Landmark, Pencil, Plus, Search, Smartphone, Trash2, Wallet,
+} from "lucide-react";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { RowActions } from "@/components/shared/row-actions";
+import { FilterChips, ListSummary, ListToolbar } from "@/components/shared/list-toolbar";
 import {
-  ColorPicker, Field, FormError, PrimaryButton, SecondaryButton, SelectInput, TextInput,
+  ColorPicker, Field, FormError, PrimaryButton, SecondaryButton, SelectInput, AmountInput, TextInput, FloatingActionButton,
 } from "@/components/shared/form";
 import { EmptyState } from "@/components/shared/page";
 import { deleteAccount, saveAccount, setAccountArchived } from "@/app/(dashboard)/accounts/actions";
@@ -18,11 +22,11 @@ import { accountSchema, parse } from "@/lib/validations";
 const TYPE_ICONS = { cash: Banknote, bank: Landmark, card: CreditCard, wallet: Smartphone };
 const typeLabel = (t) => ACCOUNT_TYPES.find((a) => a.value === t)?.label ?? t;
 
-function AccountForm({ account, currency, onDone }) {
+export function AccountForm({ account, currency, onDone }) {
   const [values, setValues] = useState({
     name: account?.name ?? "",
     type: account?.type ?? "bank",
-    opening_balance: account ? String(account.opening_balance) : "0",
+    opening_balance: account?.opening_balance ? String(account.opening_balance) : "",
     color: account?.color ?? COLORS[6],
   });
   const [errors, setErrors] = useState({});
@@ -66,7 +70,7 @@ function AccountForm({ account, currency, onDone }) {
           error={errors.opening_balance}
           hint={values.type === "card" ? "Use a negative number for an outstanding card balance." : undefined}
         >
-          <TextInput id="acc-opening" type="number" step="0.01" value={values.opening_balance} onChange={set("opening_balance")} invalid={!!errors.opening_balance} />
+          <AmountInput id="acc-opening" allowNegative value={values.opening_balance} onChange={set("opening_balance")} invalid={!!errors.opening_balance} />
         </Field>
       </div>
       <Field label="Color">
@@ -90,7 +94,6 @@ function AccountCard({ account, currency, onEdit, onDelete }) {
     if (result?.error) toast.error(result.error);
     else toast.success(account.archived ? "Account restored" : "Account archived");
   };
-  const btn = "inline-flex size-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground";
 
   return (
     <div className={`rounded-2xl border border-border bg-card p-5 ${account.archived ? "opacity-60" : ""}`}>
@@ -107,17 +110,15 @@ function AccountCard({ account, currency, onEdit, onDelete }) {
             </p>
           </div>
         </div>
-        <div className="flex">
-          <button className={btn} aria-label="Edit" onClick={onEdit}>
-            <Pencil size={15} />
-          </button>
-          <button className={btn} aria-label={account.archived ? "Restore" : "Archive"} onClick={toggleArchive}>
-            {account.archived ? <ArchiveRestore size={15} /> : <Archive size={15} />}
-          </button>
-          <button className={`${btn} hover:text-destructive`} aria-label="Delete" onClick={onDelete}>
-            <Trash2 size={15} />
-          </button>
-        </div>
+        <RowActions
+          label={`Actions for ${account.name}`}
+          className="max-lg:-mt-1.5 max-lg:-mr-2"
+          actions={[
+            { label: "Edit", icon: Pencil, onClick: onEdit },
+            { label: account.archived ? "Restore" : "Archive", icon: account.archived ? ArchiveRestore : Archive, onClick: toggleArchive },
+            { label: "Delete", icon: Trash2, onClick: onDelete, destructive: true },
+          ]}
+        />
       </div>
       <p className={`mt-5 text-2xl font-bold tabular-nums ${account.balance < 0 ? "text-red-600 dark:text-red-400" : ""}`}>
         {formatCurrency(account.balance, currency)}
@@ -129,39 +130,130 @@ function AccountCard({ account, currency, onEdit, onDelete }) {
   );
 }
 
+const SORTS = {
+  default: { label: "Date added", fn: () => 0 },
+  balance_desc: { label: "Balance: high to low", fn: (a, b) => b.balance - a.balance },
+  balance_asc: { label: "Balance: low to high", fn: (a, b) => a.balance - b.balance },
+  name: { label: "Name (A–Z)", fn: (a, b) => a.name.localeCompare(b.name) },
+};
+const STATUSES = [
+  { value: "all", label: "All statuses" },
+  { value: "active", label: "Active" },
+  { value: "archived", label: "Archived" },
+];
+const SHORT_TYPE = { cash: "Cash", bank: "Bank", card: "Card", wallet: "Wallet" };
+
 export function AccountsManager({ accounts, currency }) {
   const [editing, setEditing] = useState(null); // null | "new" | account
   const [deleting, setDeleting] = useState(null);
-  const active = accounts.filter((a) => !a.archived);
-  const archived = accounts.filter((a) => a.archived);
+  const [q, setQ] = useState("");
+  const [type, setType] = useState("");
+  const [status, setStatus] = useState("all");
+  const [sort, setSort] = useState("default");
+
+  const query = q.trim().toLowerCase();
+  const matches = accounts
+    .filter((a) => (!query || a.name.toLowerCase().includes(query)) && (!type || a.type === type))
+    .sort(SORTS[sort].fn);
+  const active = status === "archived" ? [] : matches.filter((a) => !a.archived);
+  const archived = status === "active" ? [] : matches.filter((a) => a.archived);
+  const shown = active.length + archived.length;
+  const shownTotal = active.reduce((s, a) => s + a.balance, 0);
+  const filtered = Boolean(query || type || status !== "all" || sort !== "default");
+  const panelCount = (status !== "all" ? 1 : 0) + (sort !== "default" ? 1 : 0);
+  const typeCount = (t) => accounts.filter((a) => !t || a.type === t).length;
+  const clear = () => {
+    setQ("");
+    setType("");
+    setStatus("all");
+    setSort("default");
+  };
+
+  const statusSelect = (className) => (
+    <SelectInput aria-label="Status" className={className} value={status} onChange={(e) => setStatus(e.target.value)}>
+      {STATUSES.map((s) => (
+        <option key={s.value} value={s.value}>{s.label}</option>
+      ))}
+    </SelectInput>
+  );
+  const sortSelect = (className) => (
+    <SelectInput aria-label="Sort" className={className} value={sort} onChange={(e) => setSort(e.target.value)}>
+      {Object.entries(SORTS).map(([value, s]) => (
+        <option key={value} value={value}>{s.label}</option>
+      ))}
+    </SelectInput>
+  );
+  const card = (a) => (
+    <AccountCard key={a.id} account={a} currency={currency} onEdit={() => setEditing(a)} onDelete={() => setDeleting(a)} />
+  );
 
   return (
     <>
-      <div className="flex justify-end">
-        <PrimaryButton type="button" onClick={() => setEditing("new")}>
-          <Plus size={16} /> Add account
-        </PrimaryButton>
-      </div>
+      <FloatingActionButton label="Add account" onClick={() => setEditing("new")} />
 
-      {active.length === 0 ? (
-        <EmptyState icon={Wallet} title="No active accounts" description="Add a cash, bank, card or wallet account to start tracking balances." />
-      ) : (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {active.map((a) => (
-            <AccountCard key={a.id} account={a} currency={currency} onEdit={() => setEditing(a)} onDelete={() => setDeleting(a)} />
-          ))}
-        </div>
-      )}
-
-      {archived.length > 0 && (
-        <section className="space-y-3">
-          <h2 className="text-sm font-semibold text-muted-foreground">Archived</h2>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {archived.map((a) => (
-              <AccountCard key={a.id} account={a} currency={currency} onEdit={() => setEditing(a)} onDelete={() => setDeleting(a)} />
-            ))}
+      {accounts.length === 0 ? (
+        <>
+          <div className="flex justify-end max-lg:hidden">
+            <PrimaryButton type="button" onClick={() => setEditing("new")}>
+              <Plus size={16} /> Add account
+            </PrimaryButton>
           </div>
-        </section>
+          <EmptyState icon={Wallet} title="No accounts yet" description="Add a cash, bank, card or wallet account to start tracking balances." />
+        </>
+      ) : (
+        <>
+          <ListToolbar
+            query={q}
+            onQueryChange={setQ}
+            searchLabel="Search accounts"
+            placeholder="Search accounts…"
+            panelCount={panelCount}
+            filters={(mobile) => (
+              <>
+                {statusSelect(mobile ? "max-lg:min-h-10 max-lg:py-2" : "w-40")}
+                {sortSelect(mobile ? "max-lg:min-h-10 max-lg:py-2" : "w-52")}
+              </>
+            )}
+            action={
+              <PrimaryButton type="button" onClick={() => setEditing("new")}>
+                <Plus size={16} /> Add account
+              </PrimaryButton>
+            }
+            chips={
+              <FilterChips
+                label="Account type"
+                value={type}
+                onChange={setType}
+                options={[{ value: "", label: "All" }, ...ACCOUNT_TYPES.map((t) => ({ value: t.value, label: SHORT_TYPE[t.value] }))].map((t) => ({
+                  ...t,
+                  icon: t.value ? TYPE_ICONS[t.value] : Wallet,
+                  count: typeCount(t.value),
+                }))}
+              />
+            }
+          />
+
+          <ListSummary filtered={filtered} onClear={clear}>
+            {filtered ? `${shown} of ${accounts.length} accounts` : `${accounts.length} account${accounts.length === 1 ? "" : "s"}`}
+            {active.length > 0 && ` · ${formatCurrency(shownTotal, currency)}`}
+          </ListSummary>
+
+          {shown === 0 ? (
+            <EmptyState icon={Search} title="No matching accounts" description="Try a different name, type or status.">
+              <SecondaryButton onClick={clear}>Clear filters</SecondaryButton>
+            </EmptyState>
+          ) : (
+            <>
+              {active.length > 0 && <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{active.map(card)}</div>}
+              {archived.length > 0 && (
+                <section className="space-y-3">
+                  <h2 className="text-sm font-semibold text-muted-foreground">Archived</h2>
+                  <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{archived.map(card)}</div>
+                </section>
+              )}
+            </>
+          )}
+        </>
       )}
 
       <Dialog open={!!editing} onOpenChange={(o) => !o && setEditing(null)}>

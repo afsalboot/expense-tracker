@@ -1,7 +1,8 @@
 "use client";
 
 import { createClient } from "@/lib/supabase/client";
-import { CheckCircle2, LockKeyhole, Wallet } from "lucide-react";
+import { LogoLockup } from "@/components/shared/logo";
+import { CheckCircle2, LockKeyhole } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import React, { useState } from "react";
@@ -63,13 +64,7 @@ const ResetPasswordPage = () => {
 
         {/* Logo */}
         <div className="mb-8 flex items-center gap-3">
-          <div className="rounded-xl bg-primary p-3 text-primary-foreground">
-            <Wallet size={24} />
-          </div>
-
-          <span className="text-lg font-bold tracking-tight">
-            SpendWise
-          </span>
+          <LogoLockup size={48} />
         </div>
 
         {/* Icon */}
@@ -103,7 +98,7 @@ const ResetPasswordPage = () => {
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Enter new password"
               disabled={success}
-              className="w-full rounded-lg border border-input bg-background px-4 py-3 text-sm outline-none transition focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+              className="w-full rounded-lg border border-input bg-background px-4 py-3 text-sm max-lg:text-base outline-none transition focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
             />
           </div>
 
@@ -120,7 +115,7 @@ const ResetPasswordPage = () => {
               onChange={(e) => setConfirmPassword(e.target.value)}
               placeholder="Confirm new password"
               disabled={success}
-              className="w-full rounded-lg border border-input bg-background px-4 py-3 text-sm outline-none transition focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+              className="w-full rounded-lg border border-input bg-background px-4 py-3 text-sm max-lg:text-base outline-none transition focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
             />
           </div>
 

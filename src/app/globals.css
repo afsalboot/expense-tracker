@@ -61,78 +61,82 @@ body {
 }
 
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
+  /* 60:30:10 colour rule
+     60% dominant  → --background (soft neutral page)
+     30% secondary → --card / --popover / --sidebar / --muted (surfaces: cards, header, nav, inputs)
+     10% accent    → --primary (brand emerald: main actions, active nav, selected states only) */
+  --background: #f4f7f6;
+  --foreground: #0f1714;
+  --card: #ffffff;
+  --card-foreground: #0f1714;
+  --popover: #ffffff;
+  --popover-foreground: #0f1714;
+  --primary: #047857;
+  --primary-foreground: #ffffff;
+  --secondary: #eaf0ee;
+  --secondary-foreground: #0f1714;
+  --muted: #eaf0ee;
+  --muted-foreground: #5b6762;
+  --accent: #e3f4ec;
+  --accent-foreground: #065f46;
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  --border: #e0e7e4;
+  --input: #d6dfdb;
+  --ring: #10b981;
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
   --radius: 0.625rem;
-  --chart-income: #257de0;
-  --chart-expense: #f47230;
-  --chart-grid: #e5e5e5;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --chart-income: #059669;
+  --chart-expense: #e5484d;
+  --chart-grid: #e3e9e6;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #0f1714;
+  --sidebar-primary: #047857;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #eaf0ee;
+  --sidebar-accent-foreground: #0f1714;
+  --sidebar-border: #e0e7e4;
+  --sidebar-ring: #10b981;
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
+  --background: #0b100e;
+  --foreground: #eef3f1;
+  --card: #141b18;
+  --card-foreground: #eef3f1;
+  --popover: #18211d;
+  --popover-foreground: #eef3f1;
+  --primary: #10b981;
+  --primary-foreground: #03140d;
+  --secondary: #1e2824;
+  --secondary-foreground: #eef3f1;
+  --muted: #1e2824;
+  --muted-foreground: #93a29b;
+  --accent: #11302a;
+  --accent-foreground: #d1fae5;
   --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
+  --border: rgb(255 255 255 / 8%);
+  --input: rgb(255 255 255 / 13%);
+  --ring: #34d399;
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
-  --chart-income: #338ced;
-  --chart-expense: #e76624;
-  --chart-grid: #2e2e2e;
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --chart-income: #34d399;
+  --chart-expense: #f87171;
+  --chart-grid: #24302b;
+  --sidebar: #141b18;
+  --sidebar-foreground: #eef3f1;
+  --sidebar-primary: #10b981;
+  --sidebar-primary-foreground: #03140d;
+  --sidebar-accent: #1e2824;
+  --sidebar-accent-foreground: #eef3f1;
+  --sidebar-border: rgb(255 255 255 / 8%);
+  --sidebar-ring: #34d399;
 }
 
 @layer base {
@@ -155,15 +159,27 @@ body {
   padding-top: env(safe-area-inset-top);
   height: calc(4rem + env(safe-area-inset-top));
 }
+/* Below lg the bottom navigation bar (about 4rem) and the floating add button
+   (3.5rem, just above it) overlay the page, so leave room for both. */
 [data-app-main] {
-  padding-bottom: calc(1rem + env(safe-area-inset-bottom));
+  padding-bottom: calc(10rem + env(safe-area-inset-bottom));
 }
-@media (min-width: 768px) {
+[data-fab] {
+  bottom: calc(5rem + env(safe-area-inset-bottom));
+}
+@media (min-width: 1024px) {
   [data-app-main] {
     padding-bottom: calc(2rem + env(safe-area-inset-bottom));
   }
 }
-[data-slot="sheet-content"] {
+[data-bottom-nav] {
+  padding-bottom: max(0.25rem, env(safe-area-inset-bottom));
+}
+[data-slot="sheet-content"][data-side="bottom"] {
+  padding-bottom: calc(1rem + env(safe-area-inset-bottom));
+}
+[data-slot="sheet-content"][data-side="left"],
+[data-slot="sheet-content"][data-side="right"] {
   padding-top: env(safe-area-inset-top);
   padding-bottom: env(safe-area-inset-bottom);
 }

@@ -6,6 +6,7 @@ import {
   ArrowLeftRight, ChartPie, LayoutDashboard, PiggyBank, Repeat, Settings, Tags, Target, Wallet,
 } from "lucide-react";
 import { cn } from "cn";
+import { LogoLockup } from "@/components/shared/logo";
 
 export const NAV_ITEMS = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -21,11 +22,8 @@ export const NAV_ITEMS = [
 
 export function Brand() {
   return (
-    <Link href="/dashboard" className="flex items-center gap-3">
-      <span className="rounded-xl bg-primary p-2.5 text-primary-foreground">
-        <Wallet size={20} />
-      </span>
-      <span className="text-lg font-bold tracking-tight">SpendWise</span>
+    <Link href="/dashboard" aria-label="SpendWise home">
+      <LogoLockup size={40} />
     </Link>
   );
 }

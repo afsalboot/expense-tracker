@@ -68,23 +68,24 @@ export function ThemeToggle() {
   );
 }
 
-/** Three-way picker used on the settings page. */
-export function ThemePicker() {
+/** Compact pill switch (Light / Dark / System) for settings rows. */
+export function ThemeSegmented({ className }) {
   const theme = useTheme();
   return (
-    <div className="grid grid-cols-3 gap-2">
+    <div role="radiogroup" aria-label="Theme" className={cn("inline-flex rounded-full bg-muted p-1", className)}>
       {OPTIONS.map(({ value, label, icon: Icon }) => (
         <button
           key={value}
           type="button"
+          role="radio"
+          aria-checked={theme === value}
           onClick={() => setTheme(value)}
-          aria-pressed={theme === value}
           className={cn(
-            "flex flex-col items-center gap-2 rounded-xl border p-4 text-sm font-medium transition",
-            theme === value ? "border-foreground bg-muted" : "border-border hover:bg-muted"
+            "inline-flex min-h-8 flex-1 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-medium transition max-lg:min-h-9",
+            theme === value ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
           )}
         >
-          <Icon size={18} />
+          <Icon size={14} />
           {label}
         </button>
       ))}

@@ -9,9 +9,10 @@ import { TransactionFormDialog } from "@/components/transactions/transaction-for
 import { TxAmount, txTitle } from "@/components/transactions/transaction-row";
 import { deleteTransaction, deleteTransactions } from "@/app/(dashboard)/transactions/actions";
 import { formatDate } from "@/lib/format";
+import { RowActions } from "@/components/shared/row-actions";
 
 const iconBtn =
-  "inline-flex size-8 items-center justify-center rounded-lg text-muted-foreground transition hover:bg-muted hover:text-foreground";
+  "inline-flex size-8 max-lg:size-10 items-center justify-center rounded-lg text-muted-foreground transition hover:bg-muted hover:text-foreground";
 
 export function TransactionList({ rows, accounts, categories, currency }) {
   const [editing, setEditing] = useState(null);
@@ -111,7 +112,7 @@ export function TransactionList({ rows, accounts, categories, currency }) {
         {/* Mobile list */}
         <ul className="divide-y divide-border md:hidden">
           {rows.map((tx) => (
-            <li key={tx.id} className="flex items-center gap-3 px-4 py-3">
+            <li key={tx.id} className="flex min-h-16 items-center gap-3 py-3 pr-2 pl-4">
               <CategoryIcon icon={tx.category?.icon} color={tx.category?.color} transfer={tx.type === "transfer"} />
               <button className="min-w-0 flex-1 text-left" onClick={() => setEditing(tx)}>
                 <p className="truncate text-sm font-medium">{txTitle(tx)}</p>
@@ -121,9 +122,14 @@ export function TransactionList({ rows, accounts, categories, currency }) {
                 </p>
               </button>
               <TxAmount tx={tx} currency={currency} className="text-sm" />
-              <button className={cn(iconBtn, "hover:text-destructive")} aria-label="Delete" onClick={() => setDeleting(tx)}>
-                <Trash2 size={15} />
-              </button>
+              <RowActions
+                label={`Actions for ${txTitle(tx)}`}
+                className="-mr-2"
+                actions={[
+                  { label: "Edit", icon: Pencil, onClick: () => setEditing(tx) },
+                  { label: "Delete", icon: Trash2, onClick: () => setDeleting(tx), destructive: true },
+                ]}
+              />
             </li>
           ))}
         </ul>

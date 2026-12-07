@@ -37,10 +37,11 @@ export default async function TransactionsPage({ searchParams }) {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Transactions" description="Every income, expense and transfer in one place.">
+      {/* Phones: actions move into the toolbar (export icon) and the floating + button. */}
+      <PageHeader title="Transactions" description="Every income, expense and transfer in one place." actionsClassName="max-lg:contents">
         <a
           href={`/transactions/export${query ? `?${query}` : ""}`}
-          className="inline-flex items-center gap-2 rounded-lg border border-border px-4 py-2.5 text-sm font-medium hover:bg-muted"
+          className="inline-flex items-center gap-2 rounded-lg border border-border px-4 py-2.5 text-sm font-medium hover:bg-muted max-lg:hidden"
         >
           <Download size={16} /> Export CSV
         </a>
@@ -57,7 +58,7 @@ export default async function TransactionsPage({ searchParams }) {
             query ? "Try changing or clearing your filters." : "Add your first income or expense to start tracking."
           }
         >
-          {!query && <AddTransactionButton accounts={accounts} categories={categories} currency={currency} />}
+          {!query && <AddTransactionButton accounts={accounts} categories={categories} currency={currency} floating={false} />}
         </EmptyState>
       ) : (
         <>

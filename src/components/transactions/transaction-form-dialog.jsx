@@ -5,7 +5,7 @@ import { Plus } from "lucide-react";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
-  Field, FormError, PrimaryButton, Segmented, SecondaryButton, SelectInput, TextArea, TextInput,
+  Field, FormError, PrimaryButton, Segmented, SecondaryButton, SelectInput, TextArea, AmountInput, TextInput, FloatingActionButton,
 } from "@/components/shared/form";
 import { saveTransaction } from "@/app/(dashboard)/transactions/actions";
 import { parse, transactionSchema } from "@/lib/validations";
@@ -17,8 +17,8 @@ const TYPES = [
   { value: "transfer", label: "Transfer" },
 ];
 
-const initialValues = (tx, accounts) => ({
-  type: tx?.type ?? "expense",
+const initialValues = (tx, accounts, defaultType = "expense") => ({
+  type: tx?.type ?? defaultType,
   amount: tx ? String(tx.amount) : "",
   date: tx?.date ?? todayISO(),
   account_id: tx?.account_id ?? accounts[0]?.id ?? "",
@@ -27,12 +27,12 @@ const initialValues = (tx, accounts) => ({
   note: tx?.note ?? "",
 });
 
-function TransactionForm({ transaction, accounts: allAccounts, categories, currency, onDone }) {
+function TransactionForm({ transaction, defaultType, accounts: allAccounts, categories, currency, onDone }) {
   // Archived accounts are hidden unless this transaction already uses them.
   const accounts = allAccounts.filter(
     (a) => !a.archived || a.id === transaction?.account_id || a.id === transaction?.transfer_account_id
   );
-  const [values, setValues] = useState(() => initialValues(transaction, accounts));
+  const [values, setValues] = useState(() => initialValues(transaction, accounts, defaultType));
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -98,13 +98,8 @@ function TransactionForm({ transaction, accounts: allAccounts, categories, curre
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label={`Amount (${currency})`} htmlFor="tx-amount" error={errors.amount}>
-          <TextInput
+          <AmountInput
             id="tx-amount"
-            type="number"
-            inputMode="decimal"
-            step="0.01"
-            min="0"
-            placeholder="0.00"
             autoFocus
             value={values.amount}
             onChange={set("amount")}
@@ -181,7 +176,7 @@ function TransactionForm({ transaction, accounts: allAccounts, categories, curre
 }
 
 /** Controlled add/edit dialog. Remounts the form each time it opens. */
-export function TransactionFormDialog({ open, onOpenChange, transaction, accounts, categories, currency }) {
+export function TransactionFormDialog({ open, onOpenChange, transaction, defaultType, accounts, categories, currency }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="gap-5 p-6 text-sm sm:max-w-lg">
@@ -194,6 +189,7 @@ export function TransactionFormDialog({ open, onOpenChange, transaction, account
           <TransactionForm
             key={transaction?.id ?? "new"}
             transaction={transaction}
+            defaultType={defaultType}
             accounts={accounts}
             categories={categories}
             currency={currency}
@@ -205,11 +201,12 @@ export function TransactionFormDialog({ open, onOpenChange, transaction, account
   );
 }
 
-export function AddTransactionButton({ accounts, categories, currency, label = "Add transaction" }) {
+export function AddTransactionButton({ accounts, categories, currency, label = "Add transaction", floating = true }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <PrimaryButton type="button" onClick={() => setOpen(true)}>
+      {floating && <FloatingActionButton label={label} onClick={() => setOpen(true)} />}
+      <PrimaryButton type="button" onClick={() => setOpen(true)} className={floating ? "max-lg:hidden" : undefined}>
         <Plus size={16} />
         {label}
       </PrimaryButton>

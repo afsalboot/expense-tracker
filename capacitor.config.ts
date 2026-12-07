@@ -3,12 +3,12 @@ import type { CapacitorConfig } from "@capacitor/cli";
 // SpendWise renders on the server (Server Components + Server Actions), so the
 // native apps load the running Next.js site instead of bundled static files.
 //
-//   Development: your PC's dev server on the same Wi-Fi (default below).
-//   Release:     your deployed HTTPS site, e.g.
-//                CAP_SERVER_URL=https://spendwise.example.com npx cap sync
+//   Default:     the live site on Vercel.
+//   Development: your PC's dev server on the same Wi-Fi, e.g.
+//                CAP_SERVER_URL=http://192.168.1.37:3000 npx cap sync
 //
 // Run `npx cap sync` after changing the URL so it is copied into the native projects.
-const serverUrl = process.env.CAP_SERVER_URL ?? "http://192.168.1.37:3000";
+const serverUrl = process.env.CAP_SERVER_URL ?? "https://spendwise-112.vercel.app";
 
 const config: CapacitorConfig = {
   appId: "com.spendwise.app",

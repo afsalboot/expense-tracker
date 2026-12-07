@@ -1,12 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { CalendarClock, Pencil, Plus, Target, Trash2, Trophy } from "lucide-react";
+import { AlertCircle, CalendarClock, Hourglass, Pencil, Plus, Search, Target, Trash2, Trophy } from "lucide-react";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { RowActions } from "@/components/shared/row-actions";
+import { FilterChips, ListSummary, ListToolbar } from "@/components/shared/list-toolbar";
 import {
-  ColorPicker, Field, FormError, PrimaryButton, SecondaryButton, Segmented, TextInput,
+  ColorPicker, Field, FormError, PrimaryButton, SecondaryButton, Segmented, SelectInput, AmountInput, TextInput, FloatingActionButton,
 } from "@/components/shared/form";
 import { EmptyState, ProgressBar } from "@/components/shared/page";
 import { contributeToGoal, deleteGoal, saveGoal } from "@/app/(dashboard)/goals/actions";
@@ -14,11 +16,11 @@ import { COLORS } from "@/lib/constants";
 import { daysUntil, formatCurrency, formatDate, percent } from "@/lib/format";
 import { goalSchema, parse } from "@/lib/validations";
 
-function GoalForm({ goal, currency, onDone }) {
+export function GoalForm({ goal, currency, onDone }) {
   const [values, setValues] = useState({
     name: goal?.name ?? "",
     target_amount: goal ? String(goal.target_amount) : "",
-    saved_amount: goal ? String(goal.saved_amount) : "0",
+    saved_amount: goal?.saved_amount ? String(goal.saved_amount) : "",
     deadline: goal?.deadline ?? "",
     color: goal?.color ?? COLORS[3],
   });
@@ -50,10 +52,10 @@ function GoalForm({ goal, currency, onDone }) {
       </Field>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label={`Target (${currency})`} htmlFor="g-target" error={errors.target_amount}>
-          <TextInput id="g-target" type="number" step="0.01" min="0" value={values.target_amount} onChange={set("target_amount")} invalid={!!errors.target_amount} />
+          <AmountInput id="g-target" value={values.target_amount} onChange={set("target_amount")} invalid={!!errors.target_amount} />
         </Field>
         <Field label={`Already saved (${currency})`} htmlFor="g-saved" error={errors.saved_amount}>
-          <TextInput id="g-saved" type="number" step="0.01" min="0" value={values.saved_amount} onChange={set("saved_amount")} invalid={!!errors.saved_amount} />
+          <AmountInput id="g-saved" value={values.saved_amount} onChange={set("saved_amount")} invalid={!!errors.saved_amount} />
         </Field>
       </div>
       <Field label="Target date (optional)" htmlFor="g-deadline" error={errors.deadline}>
@@ -105,7 +107,7 @@ function ContributeForm({ goal, currency, onDone }) {
         ]}
       />
       <Field label={`Amount (${currency})`} htmlFor="c-amount" error={error}>
-        <TextInput id="c-amount" type="number" step="0.01" min="0" autoFocus value={amount} onChange={(e) => setAmount(e.target.value)} invalid={!!error} />
+        <AmountInput id="c-amount" autoFocus value={amount} onChange={(e) => setAmount(e.target.value)} invalid={!!error} />
       </Field>
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <SecondaryButton onClick={onDone}>Cancel</SecondaryButton>
@@ -123,7 +125,6 @@ function GoalCard({ goal, currency, onEdit, onDelete, onContribute }) {
   const days = daysUntil(goal.deadline);
   const remaining = Math.max(0, goal.target_amount - goal.saved_amount);
   const perMonth = days && days > 0 && !done ? remaining / Math.max(1, days / 30.44) : null;
-  const btn = "inline-flex size-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground";
 
   return (
     <div className="flex flex-col rounded-2xl border border-border bg-card p-5">
@@ -141,12 +142,14 @@ function GoalCard({ goal, currency, onEdit, onDelete, onContribute }) {
             </p>
           )}
         </div>
-        <button className={btn} aria-label="Edit" onClick={onEdit}>
-          <Pencil size={15} />
-        </button>
-        <button className={`${btn} hover:text-destructive`} aria-label="Delete" onClick={onDelete}>
-          <Trash2 size={15} />
-        </button>
+        <RowActions
+          label={`Actions for ${goal.name}`}
+          className="max-lg:-mt-1.5 max-lg:-mr-2"
+          actions={[
+            { label: "Edit", icon: Pencil, onClick: onEdit },
+            { label: "Delete", icon: Trash2, onClick: onDelete, destructive: true },
+          ]}
+        />
       </div>
 
       <div className="mt-5 flex items-end justify-between gap-2">
@@ -169,41 +172,142 @@ function GoalCard({ goal, currency, onEdit, onDelete, onContribute }) {
   );
 }
 
+const progress = (g) => (g.target_amount > 0 ? g.saved_amount / g.target_amount : 0);
+const isDone = (g) => g.saved_amount >= g.target_amount;
+const goalStatus = (g) => {
+  if (isDone(g)) return "reached";
+  const days = daysUntil(g.deadline);
+  return days !== null && days < 0 ? "overdue" : "progress";
+};
+const byDeadline = (a, b) => (a.deadline ?? "9999").localeCompare(b.deadline ?? "9999");
+const SORTS = {
+  default: { label: "Default order", fn: () => 0 },
+  deadline: { label: "Deadline: soonest", fn: byDeadline },
+  progress_desc: { label: "Progress: most first", fn: (a, b) => progress(b) - progress(a) },
+  progress_asc: { label: "Progress: least first", fn: (a, b) => progress(a) - progress(b) },
+  target_desc: { label: "Target: highest", fn: (a, b) => b.target_amount - a.target_amount },
+  name: { label: "Name (A–Z)", fn: (a, b) => a.name.localeCompare(b.name) },
+};
+const DEADLINES = {
+  "": { label: "Any deadline", test: () => true },
+  soon: { label: "Due in 30 days", test: (g) => { const d = daysUntil(g.deadline); return d !== null && d >= 0 && d <= 30; } },
+  dated: { label: "Has a deadline", test: (g) => !!g.deadline },
+  none: { label: "No deadline", test: (g) => !g.deadline },
+};
+const STATUS_CHIPS = [
+  { value: "", label: "All", icon: Target },
+  { value: "progress", label: "In progress", icon: Hourglass },
+  { value: "reached", label: "Reached", icon: Trophy },
+  { value: "overdue", label: "Overdue", icon: AlertCircle },
+];
+
 export function GoalsManager({ goals, currency }) {
   const [editing, setEditing] = useState(null);
   const [contributing, setContributing] = useState(null);
   const [deleting, setDeleting] = useState(null);
+  const [q, setQ] = useState("");
+  const [status, setStatus] = useState("");
+  const [deadline, setDeadline] = useState("");
+  const [sort, setSort] = useState("default");
 
   const totalSaved = goals.reduce((s, g) => s + g.saved_amount, 0);
   const totalTarget = goals.reduce((s, g) => s + g.target_amount, 0);
 
+  const query = q.trim().toLowerCase();
+  const base = goals.filter((g) => (!query || g.name.toLowerCase().includes(query)) && DEADLINES[deadline].test(g));
+  const shown = base.filter((g) => !status || goalStatus(g) === status).sort(SORTS[sort].fn);
+  const filtered = Boolean(query || status || deadline || sort !== "default");
+  const panelCount = (deadline ? 1 : 0) + (sort !== "default" ? 1 : 0);
+  const shownSaved = shown.reduce((s, g) => s + g.saved_amount, 0);
+  const shownTarget = shown.reduce((s, g) => s + g.target_amount, 0);
+  const clear = () => {
+    setQ("");
+    setStatus("");
+    setDeadline("");
+    setSort("default");
+  };
+
+  const mobileSelect = "max-lg:min-h-10 max-lg:py-2";
+  const filters = (mobile) => (
+    <>
+      <SelectInput aria-label="Deadline" className={mobile ? mobileSelect : "w-40"} value={deadline} onChange={(e) => setDeadline(e.target.value)}>
+        {Object.entries(DEADLINES).map(([value, d]) => (
+          <option key={value} value={value}>{d.label}</option>
+        ))}
+      </SelectInput>
+      <SelectInput aria-label="Sort" className={mobile ? mobileSelect : "w-48"} value={sort} onChange={(e) => setSort(e.target.value)}>
+        {Object.entries(SORTS).map(([value, s]) => (
+          <option key={value} value={value}>{s.label}</option>
+        ))}
+      </SelectInput>
+    </>
+  );
+
   return (
     <>
-      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-        <p className="text-sm text-muted-foreground">
-          Saved <span className="font-semibold text-foreground">{formatCurrency(totalSaved, currency)}</span> of{" "}
-          {formatCurrency(totalTarget, currency)} across {goals.length} goal{goals.length === 1 ? "" : "s"}
-        </p>
-        <PrimaryButton type="button" onClick={() => setEditing("new")}>
-          <Plus size={16} /> New goal
-        </PrimaryButton>
-      </div>
+      <p className="text-sm text-muted-foreground">
+        Saved <span className="font-semibold text-foreground">{formatCurrency(totalSaved, currency)}</span> of{" "}
+        {formatCurrency(totalTarget, currency)} across {goals.length} goal{goals.length === 1 ? "" : "s"}
+      </p>
+      <FloatingActionButton label="New goal" onClick={() => setEditing("new")} />
 
       {goals.length === 0 ? (
-        <EmptyState icon={Target} title="No savings goals yet" description="Create a goal like an emergency fund, a trip or a new laptop and track your progress." />
+        <>
+          <div className="flex justify-end max-lg:hidden">
+            <PrimaryButton type="button" onClick={() => setEditing("new")}>
+              <Plus size={16} /> New goal
+            </PrimaryButton>
+          </div>
+          <EmptyState icon={Target} title="No savings goals yet" description="Create a goal like an emergency fund, a trip or a new laptop and track your progress." />
+        </>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {goals.map((g) => (
-            <GoalCard
-              key={g.id}
-              goal={g}
-              currency={currency}
-              onEdit={() => setEditing(g)}
-              onDelete={() => setDeleting(g)}
-              onContribute={setContributing}
-            />
-          ))}
-        </div>
+        <>
+          <ListToolbar
+            query={q}
+            onQueryChange={setQ}
+            searchLabel="Search goals"
+            placeholder="Search goals…"
+            panelCount={panelCount}
+            filters={filters}
+            action={
+              <PrimaryButton type="button" onClick={() => setEditing("new")}>
+                <Plus size={16} /> New goal
+              </PrimaryButton>
+            }
+            chips={
+              <FilterChips
+                label="Status"
+                value={status}
+                onChange={setStatus}
+                options={STATUS_CHIPS.map((o) => ({ ...o, count: base.filter((g) => !o.value || goalStatus(g) === o.value).length }))}
+              />
+            }
+          />
+
+          <ListSummary filtered={filtered} onClear={clear}>
+            {filtered ? `${shown.length} of ${goals.length} goals` : `${goals.length} goal${goals.length === 1 ? "" : "s"}`}
+            {filtered && shown.length > 0 && ` · ${formatCurrency(shownSaved, currency)} of ${formatCurrency(shownTarget, currency)}`}
+          </ListSummary>
+
+          {shown.length === 0 ? (
+            <EmptyState icon={Search} title="No matching goals" description="Try a different name, status or deadline.">
+              <SecondaryButton onClick={clear}>Clear filters</SecondaryButton>
+            </EmptyState>
+          ) : (
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {shown.map((g) => (
+                <GoalCard
+                  key={g.id}
+                  goal={g}
+                  currency={currency}
+                  onEdit={() => setEditing(g)}
+                  onDelete={() => setDeleting(g)}
+                  onContribute={setContributing}
+                />
+              ))}
+            </div>
+          )}
+        </>
       )}
 
       <Dialog open={!!editing} onOpenChange={(o) => !o && setEditing(null)}>

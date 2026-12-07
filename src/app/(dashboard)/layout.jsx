@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import LogoutButton from "@/components/shared/logout-button";
 import { Brand, NavLinks } from "@/components/layout/nav-links";
-import { MobileNav } from "@/components/layout/mobile-nav";
+import { BottomNav } from "@/components/layout/bottom-nav";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { UserMenu } from "@/components/layout/user-menu";
 import { Skeleton } from "@/components/shared/page";
@@ -18,7 +18,7 @@ export default function DashboardLayout({ children }) {
   return (
     <div className="min-h-screen bg-background text-foreground lg:grid lg:grid-cols-[16rem_minmax(0,1fr)]">
       {/* Desktop sidebar */}
-      <aside className="sticky top-0 hidden h-screen flex-col gap-8 border-r border-border p-5 lg:flex">
+      <aside className="sticky top-0 hidden h-screen flex-col gap-8 border-r border-border bg-card p-5 lg:flex">
         <Brand />
         <div className="flex-1 overflow-y-auto">
           <NavLinks />
@@ -27,8 +27,7 @@ export default function DashboardLayout({ children }) {
       </aside>
 
       <div className="flex min-w-0 flex-col">
-        <header data-app-header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-border bg-background/85 px-4 backdrop-blur md:px-8">
-          <MobileNav />
+        <header data-app-header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-border bg-card/85 px-4 backdrop-blur md:px-8">
           <div className="lg:hidden">
             <Brand />
           </div>
@@ -44,6 +43,9 @@ export default function DashboardLayout({ children }) {
           {children}
         </main>
       </div>
+
+      {/* Phone / tablet navigation (hidden from lg up, where the sidebar shows) */}
+      <BottomNav />
     </div>
   );
 }

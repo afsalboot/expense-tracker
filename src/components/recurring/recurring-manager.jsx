@@ -1,13 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { Pause, Pencil, Play, Plus, Repeat, Trash2 } from "lucide-react";
+import { Pause, Pencil, Play, Plus, Repeat, Search, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { CategoryIcon } from "@/components/shared/category-icon";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { RowActions } from "@/components/shared/row-actions";
+import { FilterChips, ListSummary, ListToolbar } from "@/components/shared/list-toolbar";
 import {
-  Field, FormError, PrimaryButton, SecondaryButton, Segmented, SelectInput, TextArea, TextInput,
+  Field, FormError, PrimaryButton, SecondaryButton, Segmented, SelectInput, TextArea, AmountInput, TextInput, FloatingActionButton,
 } from "@/components/shared/form";
 import { EmptyState } from "@/components/shared/page";
 import { deleteRecurring, saveRecurring, setRecurringActive } from "@/app/(dashboard)/recurring/actions";
@@ -17,7 +19,7 @@ import { parse, recurringSchema } from "@/lib/validations";
 
 const freqLabel = (f) => FREQUENCIES.find((x) => x.value === f)?.label ?? f;
 
-function RecurringForm({ item, accounts, categories, currency, onDone }) {
+export function RecurringForm({ item, accounts, categories, currency, onDone }) {
   const [values, setValues] = useState({
     type: item?.type ?? "expense",
     amount: item ? String(item.amount) : "",
@@ -64,7 +66,7 @@ function RecurringForm({ item, accounts, categories, currency, onDone }) {
       />
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label={`Amount (${currency})`} htmlFor="r-amount" error={errors.amount}>
-          <TextInput id="r-amount" type="number" step="0.01" min="0" autoFocus placeholder="0.00" value={values.amount} onChange={set("amount")} invalid={!!errors.amount} />
+          <AmountInput id="r-amount" autoFocus value={values.amount} onChange={set("amount")} invalid={!!errors.amount} />
         </Field>
         <Field label="Repeats" htmlFor="r-freq">
           <SelectInput id="r-freq" value={values.frequency} onChange={set("frequency")}>
@@ -117,13 +119,50 @@ function RecurringForm({ item, accounts, categories, currency, onDone }) {
   );
 }
 
+const title = (i) => i.note || i.category?.name || "";
+const SORTS = {
+  next: { label: "Next due", fn: (a, b) => Number(b.active) - Number(a.active) || a.next_run.localeCompare(b.next_run) },
+  amount_desc: { label: "Amount: high to low", fn: (a, b) => b.amount - a.amount },
+  amount_asc: { label: "Amount: low to high", fn: (a, b) => a.amount - b.amount },
+  name: { label: "Name (A–Z)", fn: (a, b) => title(a).localeCompare(title(b)) },
+};
+const TYPES = [
+  { value: "", label: "All types" },
+  { value: "expense", label: "Expenses" },
+  { value: "income", label: "Income" },
+];
+
 export function RecurringManager({ items, accounts, categories, currency }) {
   const [editing, setEditing] = useState(null);
   const [deleting, setDeleting] = useState(null);
+  const [q, setQ] = useState("");
+  const [status, setStatus] = useState("");
+  const [type, setType] = useState("");
+  const [frequency, setFrequency] = useState("");
+  const [sort, setSort] = useState("next");
 
   const monthlyCost = items
     .filter((i) => i.active && i.type === "expense")
     .reduce((s, i) => s + i.amount * { daily: 30.44, weekly: 4.35, monthly: 1, yearly: 1 / 12 }[i.frequency], 0);
+
+  const query = q.trim().toLowerCase();
+  const base = items.filter(
+    (i) =>
+      (!query || [i.note, i.category?.name, i.account?.name].some((t) => t?.toLowerCase().includes(query))) &&
+      (!type || i.type === type) &&
+      (!frequency || i.frequency === frequency)
+  );
+  const byStatus = (st) => (i) => !st || (st === "active" ? i.active : !i.active);
+  const shown = base.filter(byStatus(status)).sort(SORTS[sort].fn);
+  const filtered = Boolean(query || status || type || frequency || sort !== "next");
+  const panelCount = (type ? 1 : 0) + (frequency ? 1 : 0) + (sort !== "next" ? 1 : 0);
+  const clear = () => {
+    setQ("");
+    setStatus("");
+    setType("");
+    setFrequency("");
+    setSort("next");
+  };
 
   const toggle = async (item) => {
     const result = await setRecurringActive(item.id, !item.active);
@@ -131,59 +170,117 @@ export function RecurringManager({ items, accounts, categories, currency }) {
     else toast.success(item.active ? "Paused" : "Resumed");
   };
 
-  const btn = "inline-flex size-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground";
+  const mobileSelect = "max-lg:min-h-10 max-lg:py-2";
+  const filters = (mobile) => (
+    <>
+      <SelectInput aria-label="Type" className={mobile ? mobileSelect : "w-36"} value={type} onChange={(e) => setType(e.target.value)}>
+        {TYPES.map((t) => (
+          <option key={t.value} value={t.value}>{t.label}</option>
+        ))}
+      </SelectInput>
+      <SelectInput aria-label="Frequency" className={mobile ? mobileSelect : "w-40"} value={frequency} onChange={(e) => setFrequency(e.target.value)}>
+        <option value="">All frequencies</option>
+        {FREQUENCIES.map((f) => (
+          <option key={f.value} value={f.value}>{f.label}</option>
+        ))}
+      </SelectInput>
+      <SelectInput aria-label="Sort" className={mobile ? `${mobileSelect} col-span-2` : "w-48"} value={sort} onChange={(e) => setSort(e.target.value)}>
+        {Object.entries(SORTS).map(([value, s]) => (
+          <option key={value} value={value}>{s.label}</option>
+        ))}
+      </SelectInput>
+    </>
+  );
 
   return (
     <>
-      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-        <p className="text-sm text-muted-foreground">
-          Active recurring expenses ≈ <span className="font-semibold text-foreground">{formatCurrency(monthlyCost, currency)}</span> / month
-        </p>
-        <PrimaryButton type="button" onClick={() => setEditing("new")} disabled={accounts.length === 0}>
-          <Plus size={16} /> Add recurring
-        </PrimaryButton>
-      </div>
+      <p className="text-sm text-muted-foreground">
+        Active recurring expenses ≈ <span className="font-semibold text-foreground">{formatCurrency(monthlyCost, currency)}</span> / month
+      </p>
+      <FloatingActionButton label="Add recurring" onClick={() => setEditing("new")} disabled={accounts.length === 0} />
 
       {items.length === 0 ? (
-        <EmptyState
-          icon={Repeat}
-          title="No recurring transactions"
-          description="Add rent, salary, subscriptions and bills once. They'll be recorded automatically when they're due."
-        />
+        <>
+          <div className="flex justify-end max-lg:hidden">
+            <PrimaryButton type="button" onClick={() => setEditing("new")} disabled={accounts.length === 0}>
+              <Plus size={16} /> Add recurring
+            </PrimaryButton>
+          </div>
+          <EmptyState
+            icon={Repeat}
+            title="No recurring transactions"
+            description="Add rent, salary, subscriptions and bills once. They'll be recorded automatically when they're due."
+          />
+        </>
       ) : (
-        <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
-          {items.map((item) => (
-            <li key={item.id} className={`flex flex-wrap items-center gap-3 px-4 py-4 sm:flex-nowrap ${item.active ? "" : "opacity-60"}`}>
-              <CategoryIcon icon={item.category?.icon} color={item.category?.color} />
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-medium">{item.note || item.category?.name}</p>
-                <p className="truncate text-xs text-muted-foreground">
-                  {freqLabel(item.frequency)} · {item.category?.name} · {item.account?.name}
-                </p>
-              </div>
-              <div className="text-right">
-                <p className={`font-semibold tabular-nums ${item.type === "income" ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400"}`}>
-                  {item.type === "income" ? "+" : "−"}
-                  {formatCurrency(item.amount, currency)}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  {item.active ? `Next: ${formatDate(item.next_run)}` : item.end_date && item.next_run > item.end_date ? "Ended" : "Paused"}
-                </p>
-              </div>
-              <div className="flex">
-                <button className={btn} aria-label={item.active ? "Pause" : "Resume"} onClick={() => toggle(item)}>
-                  {item.active ? <Pause size={15} /> : <Play size={15} />}
-                </button>
-                <button className={btn} aria-label="Edit" onClick={() => setEditing(item)}>
-                  <Pencil size={15} />
-                </button>
-                <button className={`${btn} hover:text-destructive`} aria-label="Delete" onClick={() => setDeleting(item)}>
-                  <Trash2 size={15} />
-                </button>
-              </div>
-            </li>
-          ))}
-        </ul>
+        <>
+          <ListToolbar
+            query={q}
+            onQueryChange={setQ}
+            searchLabel="Search recurring"
+            placeholder="Search note, category or account…"
+            panelCount={panelCount}
+            filters={filters}
+            action={
+              <PrimaryButton type="button" onClick={() => setEditing("new")} disabled={accounts.length === 0}>
+                <Plus size={16} /> Add recurring
+              </PrimaryButton>
+            }
+            chips={
+              <FilterChips
+                label="Status"
+                value={status}
+                onChange={setStatus}
+                options={[
+                  { value: "", label: "All", icon: Repeat },
+                  { value: "active", label: "Active", icon: Play },
+                  { value: "paused", label: "Paused", icon: Pause },
+                ].map((o) => ({ ...o, count: base.filter(byStatus(o.value)).length }))}
+              />
+            }
+          />
+
+          <ListSummary filtered={filtered} onClear={clear}>
+            {filtered ? `${shown.length} of ${items.length} items` : `${items.length} recurring item${items.length === 1 ? "" : "s"}`}
+          </ListSummary>
+
+          {shown.length === 0 ? (
+            <EmptyState icon={Search} title="No matching recurring items" description="Try a different search, status or frequency.">
+              <SecondaryButton onClick={clear}>Clear filters</SecondaryButton>
+            </EmptyState>
+          ) : (
+            <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
+              {shown.map((item) => (
+                <li key={item.id} className={`flex items-center gap-3 px-4 py-4 max-sm:gap-2.5 max-sm:pr-2 ${item.active ? "" : "opacity-60"}`}>
+                  <CategoryIcon icon={item.category?.icon} color={item.category?.color} />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-medium">{item.note || item.category?.name}</p>
+                    <p className="truncate text-xs text-muted-foreground">
+                      {freqLabel(item.frequency)} · {item.category?.name} · {item.account?.name}
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <p className={`font-semibold tabular-nums ${item.type === "income" ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400"}`}>
+                      {item.type === "income" ? "+" : "−"}
+                      {formatCurrency(item.amount, currency)}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {item.active ? `Next: ${formatDate(item.next_run)}` : item.end_date && item.next_run > item.end_date ? "Ended" : "Paused"}
+                    </p>
+                  </div>
+                  <RowActions
+                    label={`Actions for ${item.note || item.category?.name}`}
+                    actions={[
+                      { label: item.active ? "Pause" : "Resume", icon: item.active ? Pause : Play, onClick: () => toggle(item) },
+                      { label: "Edit", icon: Pencil, onClick: () => setEditing(item) },
+                      { label: "Delete", icon: Trash2, onClick: () => setDeleting(item), destructive: true },
+                    ]}
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
       )}
 
       <Dialog open={!!editing} onOpenChange={(o) => !o && setEditing(null)}>

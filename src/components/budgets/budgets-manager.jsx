@@ -6,13 +6,14 @@ import { toast } from "sonner";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { CategoryIcon } from "@/components/shared/category-icon";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
-import { Field, FormError, PrimaryButton, SecondaryButton, SelectInput, TextInput } from "@/components/shared/form";
+import { RowActions } from "@/components/shared/row-actions";
+import { Field, FormError, PrimaryButton, SecondaryButton, SelectInput, AmountInput, TextInput, FloatingActionButton } from "@/components/shared/form";
 import { EmptyState, ProgressBar, budgetColor } from "@/components/shared/page";
 import { copyBudgets, deleteBudget, saveBudget } from "@/app/(dashboard)/budgets/actions";
-import { formatCurrency, percent } from "@/lib/format";
+import { formatCurrency, formatDate, percent } from "@/lib/format";
 import { budgetSchema, parse } from "@/lib/validations";
 
-function BudgetForm({ budget, categories, month, currency, onDone }) {
+export function BudgetForm({ budget, categories, month, currency, onDone }) {
   const [values, setValues] = useState({
     category_id: budget?.category_id ?? categories[0]?.id ?? "",
     amount: budget ? String(budget.amount) : "",
@@ -51,7 +52,7 @@ function BudgetForm({ budget, categories, month, currency, onDone }) {
         </SelectInput>
       </Field>
       <Field label={`Monthly limit (${currency})`} htmlFor="b-amount" error={errors.amount}>
-        <TextInput id="b-amount" type="number" step="0.01" min="0" autoFocus placeholder="0.00" value={values.amount} onChange={set("amount")} invalid={!!errors.amount} />
+        <AmountInput id="b-amount" autoFocus value={values.amount} onChange={set("amount")} invalid={!!errors.amount} />
       </Field>
       <FormError>{formError}</FormError>
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
@@ -75,19 +76,21 @@ export function BudgetsManager({ budgets, expenseCategories, month, previousMont
   const totalSpent = budgets.reduce((s, b) => s + b.spent, 0);
   const totalRatio = totalBudget > 0 ? totalSpent / totalBudget : 0;
 
+  const previousLabel = formatDate(previousMonth, "MMMM yyyy");
+
   const copy = async () => {
     setCopying(true);
     const result = await copyBudgets(previousMonth, month);
     setCopying(false);
     if (result?.error) toast.error(result.error);
-    else toast.success("Copied budgets from last month");
+    else toast.success(`Copied budgets from ${previousLabel}`);
   };
 
-  const btn = "inline-flex size-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground";
 
   return (
     <>
-      <div className="flex flex-wrap justify-end gap-2">
+      {/* Desktop (lg+) toolbar. On phones, copying lives in the empty state / summary card below. */}
+      <div className="flex flex-wrap justify-end gap-2 max-lg:hidden">
         <SecondaryButton onClick={copy} disabled={copying}>
           <Copy size={16} /> {copying ? "Copying…" : "Copy last month"}
         </SecondaryButton>
@@ -95,9 +98,17 @@ export function BudgetsManager({ budgets, expenseCategories, month, previousMont
           <Plus size={16} /> Add budget
         </PrimaryButton>
       </div>
+      <FloatingActionButton label="Add budget" onClick={() => setEditing("new")} />
 
       {budgets.length === 0 ? (
-        <EmptyState icon={PiggyBank} title="No budgets this month" description="Set a monthly limit for your spending categories and track how you're doing." />
+        <EmptyState icon={PiggyBank} title="No budgets this month" description="Set a monthly limit for your spending categories and track how you're doing.">
+          <div className="flex flex-col items-center gap-2 lg:hidden">
+            <SecondaryButton onClick={copy} disabled={copying}>
+              <Copy size={16} /> {copying ? "Copying…" : `Copy from ${previousLabel}`}
+            </SecondaryButton>
+            <p className="text-xs text-muted-foreground">or tap + to add one</p>
+          </div>
+        </EmptyState>
       ) : (
         <>
           <div className="rounded-2xl border border-border bg-card p-5">
@@ -116,6 +127,15 @@ export function BudgetsManager({ budgets, expenseCategories, month, previousMont
               </p>
             </div>
             <ProgressBar className="mt-4 h-2.5" value={totalRatio * 100} color={budgetColor(totalRatio)} />
+            <button
+              type="button"
+              onClick={copy}
+              disabled={copying}
+              className="mt-4 -mb-1 flex min-h-10 w-full items-center justify-center gap-2 border-t border-border pt-3 text-xs font-medium text-muted-foreground transition hover:text-foreground disabled:opacity-50 lg:hidden"
+            >
+              <Copy size={14} />
+              {copying ? "Copying…" : `Copy missing budgets from ${previousLabel}`}
+            </button>
           </div>
 
           <ul className="grid gap-4 md:grid-cols-2">
@@ -127,12 +147,14 @@ export function BudgetsManager({ budgets, expenseCategories, month, previousMont
                     <p className="truncate font-medium">{b.category?.name}</p>
                     <p className="text-xs text-muted-foreground">{percent(b.spent, b.amount)}% used</p>
                   </div>
-                  <button className={btn} aria-label="Edit" onClick={() => setEditing(b)}>
-                    <Pencil size={15} />
-                  </button>
-                  <button className={`${btn} hover:text-destructive`} aria-label="Delete" onClick={() => setDeleting(b)}>
-                    <Trash2 size={15} />
-                  </button>
+                  <RowActions
+                    label={`Actions for ${b.category?.name} budget`}
+                    className="max-lg:-mr-2"
+                    actions={[
+                      { label: "Edit", icon: Pencil, onClick: () => setEditing(b) },
+                      { label: "Delete", icon: Trash2, onClick: () => setDeleting(b), destructive: true },
+                    ]}
+                  />
                 </div>
                 <ProgressBar className="mt-4" value={b.ratio * 100} color={budgetColor(b.ratio)} />
                 <div className="mt-2 flex justify-between text-xs tabular-nums">

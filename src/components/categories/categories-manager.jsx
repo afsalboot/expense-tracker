@@ -7,14 +7,15 @@ import { toast } from "sonner";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { CATEGORY_ICONS, CategoryIcon, ICON_NAMES } from "@/components/shared/category-icon";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { RowActions } from "@/components/shared/row-actions";
 import {
-  ColorPicker, Field, FormError, PrimaryButton, SecondaryButton, Segmented, SelectInput, TextInput,
+  ColorPicker, Field, FormError, PrimaryButton, SecondaryButton, Segmented, SelectInput, TextInput, FloatingActionButton,
 } from "@/components/shared/form";
 import { deleteCategory, saveCategory } from "@/app/(dashboard)/categories/actions";
 import { COLORS } from "@/lib/constants";
 import { categorySchema, parse } from "@/lib/validations";
 
-function CategoryForm({ category, defaultType, onDone }) {
+export function CategoryForm({ category, defaultType, onDone }) {
   const [values, setValues] = useState({
     name: category?.name ?? "",
     type: category?.type ?? defaultType,
@@ -104,7 +105,6 @@ export function CategoriesManager({ categories, usage }) {
   const list = categories.filter((c) => c.type === tab);
   const deletingUsage = deleting ? usage[deleting.id] ?? 0 : 0;
   const reassignOptions = deleting ? categories.filter((c) => c.type === deleting.type && c.id !== deleting.id) : [];
-  const btn = "inline-flex size-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground";
 
   return (
     <>
@@ -118,9 +118,10 @@ export function CategoriesManager({ categories, usage }) {
             { value: "income", label: `Income (${categories.filter((c) => c.type === "income").length})` },
           ]}
         />
-        <PrimaryButton type="button" onClick={() => setEditing("new")}>
+        <PrimaryButton type="button" onClick={() => setEditing("new")} className="max-lg:hidden">
           <Plus size={16} /> Add category
         </PrimaryButton>
+        <FloatingActionButton label="Add category" onClick={() => setEditing("new")} />
       </div>
 
       <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -133,19 +134,22 @@ export function CategoriesManager({ categories, usage }) {
                 {usage[c.id] ?? 0} use{(usage[c.id] ?? 0) === 1 ? "" : "s"}
               </p>
             </div>
-            <button className={btn} aria-label="Edit" onClick={() => setEditing(c)}>
-              <Pencil size={15} />
-            </button>
-            <button
-              className={`${btn} hover:text-destructive`}
-              aria-label="Delete"
-              onClick={() => {
-                setReassignTo("");
-                setDeleting(c);
-              }}
-            >
-              <Trash2 size={15} />
-            </button>
+            <RowActions
+              label={`Actions for ${c.name}`}
+              className="max-lg:-mr-2"
+              actions={[
+                { label: "Edit", icon: Pencil, onClick: () => setEditing(c) },
+                {
+                  label: "Delete",
+                  icon: Trash2,
+                  destructive: true,
+                  onClick: () => {
+                    setReassignTo("");
+                    setDeleting(c);
+                  },
+                },
+              ]}
+            />
           </li>
         ))}
         {list.length === 0 && <li className="text-sm text-muted-foreground">No {tab} categories yet.</li>}

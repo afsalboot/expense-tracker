@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "cn";
 
 const btn =
-  "inline-flex h-9 items-center gap-1 rounded-lg border border-border px-3 text-sm font-medium transition hover:bg-muted";
+  "inline-flex h-9 max-lg:h-11 items-center gap-1 rounded-lg border border-border px-3 text-sm font-medium transition hover:bg-muted";
 
 /** Server-rendered pagination that preserves the current search params. */
 export function Pagination({ page, pageCount, total, pathname, searchParams }) {

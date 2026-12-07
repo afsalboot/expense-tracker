@@ -1,6 +1,7 @@
 "use client";
 import { createClient } from "@/lib/supabase/client";
-import { ArrowLeft, Mail, Wallet } from "lucide-react";
+import { LogoLockup } from "@/components/shared/logo";
+import { ArrowLeft, Mail } from "lucide-react";
 import Link from "next/link";
 import React, { useState } from "react";
 
@@ -37,13 +38,7 @@ const ForgotPasswordPage = () => {
         <div className="w-full max-w-md rounded-2xl border border-border bg-card p-8 text-card-foreground shadow-sm">
             {/* Logo */}
             <div className="mb-8 flex items-center gap-3">
-              <div className="rounded-xl bg-primary p-3 text-primary-foreground">
-                <Wallet size={24}/>
-              </div>
-
-              <span className="text-lg font-bold tracking-tight">
-                SpendWise
-              </span>
+              <LogoLockup size={48} />
             </div>
 
             {/* Icon */}
@@ -65,7 +60,7 @@ const ForgotPasswordPage = () => {
                 <label className="mb-2 block text-sm font-medium">
                   Email address
                 </label>
-                <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" className="w-full rounded-lg border border-input bg-background px-4 py-3 text-sm outline-none transition focus-visible:ring-2 focus-visible:ring-ring"/>
+                <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" className="w-full rounded-lg border border-input bg-background px-4 py-3 text-sm max-lg:text-base outline-none transition focus-visible:ring-2 focus-visible:ring-ring"/>
               </div>
               {/* Error */}
               {error && (

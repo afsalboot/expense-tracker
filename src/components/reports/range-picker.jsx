@@ -20,10 +20,10 @@ export function RangePicker({ range, from, to }) {
   const go = (params) => router.replace(`${pathname}?${new URLSearchParams(params)}`, { scroll: false });
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2 max-sm:w-full">
       <SelectInput
         aria-label="Date range"
-        className="w-44"
+        className="w-44 max-sm:w-full"
         value={range}
         onChange={(e) => (e.target.value === "custom" ? go({ range: "custom", from, to }) : go({ range: e.target.value }))}
       >
@@ -35,9 +35,9 @@ export function RangePicker({ range, from, to }) {
       </SelectInput>
       {range === "custom" && (
         <>
-          <TextInput type="date" aria-label="From" className="w-40" value={from} max={to} onChange={(e) => e.target.value && go({ range, from: e.target.value, to })} />
+          <TextInput type="date" aria-label="From" className="w-40 max-sm:min-w-0 max-sm:flex-1" value={from} max={to} onChange={(e) => e.target.value && go({ range, from: e.target.value, to })} />
           <span className="text-sm text-muted-foreground">to</span>
-          <TextInput type="date" aria-label="To" className="w-40" value={to} min={from} onChange={(e) => e.target.value && go({ range, from, to: e.target.value })} />
+          <TextInput type="date" aria-label="To" className="w-40 max-sm:min-w-0 max-sm:flex-1" value={to} min={from} onChange={(e) => e.target.value && go({ range, from, to: e.target.value })} />
         </>
       )}
     </div>
